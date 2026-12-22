@@ -61,8 +61,10 @@ jobs:
           persist-credentials: false
       - name: sync/sync.sh --check
         run: |
-          set -uo pipefail
-          out=$(sync/sync.sh --check 2>&1); rc=$?
+          set -euo pipefail
+          # Actions runs bash with -e: keep the exit code, or drift would fail the job before it warns
+          rc=0
+          out=$(sync/sync.sh --check 2>&1) || rc=$?
           echo "$out"
           case $rc in
             0) ;;
@@ -71,5 +73,5 @@ jobs:
           esac
           {
             echo "### Drift from simular-ai/box-plugin claude-code/"
-            echo '```'; echo "$out" | head -80; echo '```'
+            echo '```'; echo "$out" | sed -n '1,80p'; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
