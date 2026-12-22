@@ -1,0 +1,75 @@
+name: CI
+
+# Checks the plugin the Claude plugin directory lists, and warns when the box skill or MCP config
+# drifted from the marketplace plugin in simular-ai/box-plugin (claude-code/). See sync/README.md.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plugin:
+    name: Validate the plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+      - name: Claude Code validates the plugin
+        run: |
+          set -euo pipefail
+          npm install -g @anthropic-ai/claude-code@2.1.316
+          export HOME="$(mktemp -d)"
+          claude plugin validate .
+      - name: One exact CLI pin, on npm
+        # The directory review asks for an exact pin, so what runs is what it read.
+        run: |
+          set -euo pipefail
+          pins=$(grep -rhoE --exclude-dir=.git --exclude-dir=.github --exclude-dir=sync '@simular-ai/box@[^ `"]*' . | sort -u)
+          if [ "$(printf '%s\n' "$pins" | grep -c .)" -ne 1 ]; then echo "must pin one CLI version, found:"; echo "$pins"; exit 1; fi
+          v=${pins#@simular-ai/box@}
+          if ! printf '%s' "$v" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "pin an exact release, not $pins"; exit 1; fi
+          if [ "$(npm view "@simular-ai/box@$v" version)" != "$v" ]; then echo "$pins is not on npm"; exit 1; fi
+          echo "pins $pins"
+
+  drift:
+    name: Drift from box-plugin (warning only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: sync/sync.sh --check
+        run: |
+          set -uo pipefail
+          out=$(sync/sync.sh --check 2>&1); rc=$?
+          echo "$out"
+          case $rc in
+            0) ;;
+            3) echo "::warning title=Drift from box-plugin::The box skill or MCP config changed upstream. Run sync/sync.sh by hand before the next resubmission (sync/README.md)." ;;
+            *) echo "::warning title=Sync check failed::$(printf '%s' "$out" | tail -1)" ;;
+          esac
+          {
+            echo "### Drift from simular-ai/box-plugin claude-code/"
+            echo '```'; echo "$out" | head -80; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
