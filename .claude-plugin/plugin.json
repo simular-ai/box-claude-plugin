@@ -1,14 +1,14 @@
 {
   "name": "simular-box",
   "displayName": "box by Simular",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "Give Claude a computer of its own: a cloud Linux desktop with Chrome and a shell that it drives over MCP, while your own computer stays free. You sign in once in the browser; no key to paste.",
   "author": {
     "name": "Simular",
     "url": "https://simular.ai"
   },
   "homepage": "https://box.simular.ai",
-  "repository": "https://github.com/simular-ai/box-plugin",
+  "repository": "https://github.com/simular-ai/box-claude-plugin",
   "license": "MIT",
   "privacyPolicyUrl": "https://www.simular.ai/privacy-policy",
   "termsOfServiceUrl": "https://www.simular.ai/terms-of-use",
