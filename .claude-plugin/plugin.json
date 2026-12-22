@@ -8,7 +8,7 @@
     "url": "https://simular.ai"
   },
   "homepage": "https://box.simular.ai",
-  "repository": "https://github.com/simular-ai/box-plugin",
+  "repository": "https://github.com/simular-ai/box-claude-plugin",
   "license": "MIT",
   "privacyPolicyUrl": "https://www.simular.ai/privacy-policy",
   "termsOfServiceUrl": "https://www.simular.ai/terms-of-use",
